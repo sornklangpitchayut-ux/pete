@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>🍳 จอแสดงผลในห้องครัว</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #343a40; color: white; }
+        .order-container { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
+        .order-card { background: #495057; padding: 20px; border-radius: 8px; width: 250px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .btn-done { background: #28a745; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <h1>👨‍🍳 รายการอาหารที่ต้องทำ (Real-time)</h1>
+    <div class="order-container" id="orders">
+        </div>
+
+    <script>
+        const socket = io();
+
+        // บอกเซิร์ฟเวอร์ว่าเป็นฝั่งห้องครัวเพื่อเข้า Room
+        socket.emit('join_room', 'kitchen');
+
+        // รับออเดอร์ใหม่
+        socket.on('new_order_to_kitchen', (orderData) => {
+            const ordersDiv = document.getElementById('orders');
+            
+            const card = document.createElement('div');
+            card.className = 'order-card';
+            card.id = orderData.orderId;
+            card.innerHTML = `
+                <h3>${orderData.table}</h3>
+                <p><strong>ID:</strong> ${orderData.orderId}</p>
+                <p><strong>เมนู:</strong> ${orderData.items}</p>
+                <button class="btn-done" onclick="finishOrder('${orderData.orderId}')">✅ ทำเสร็จแล้ว</button>
+            `;
+            
+            ordersDiv.appendChild(card);
+        });
+
+        // เมื่อทำเสร็จ แจ้งบอกฝั่งลูกค้า และลบการ์ดออเดอร์นั้นออก
+        function finishOrder(orderId) {
+            socket.emit('update_status', {
+                orderId: orderId,
+                status: `🍳 ออเดอร์ ${orderId} ทำเสร็จแล้ว กำลังไปเสิร์ฟ!`
+            });
+
+            // ลบออเดอร์ออกจากหน้าจอครัว
+            const card = document.getElementById(orderId);
+            if(card) card.remove();
+        }
+    </script>
+</body>
+</html>

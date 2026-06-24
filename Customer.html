@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>📱 ระบบสั่งอาหารสำหรับลูกค้า</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f0f2f5; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); max-width: 400px; }
+        button { background: #007bff; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; width: 100%; font-size: 16px; }
+        button:hover { background: #0056b3; }
+        .status-box { margin-top: 20px; padding: 15px; background: #e9ecef; border-radius: 5px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>โต๊ะที่ 5 🍽️</h2>
+        <p>เมนู: กะเพราเนื้อไข่ดาว + ชาดำเย็น</p>
+        <button onclick="sendOrder()">🚀 กดส่งออเดอร์เข้าครัว</button>
+
+        <div class="status-box">
+            สถานะออเดอร์: <span id="status">ยังไม่ได้สั่งอาหาร</span>
+        </div>
+    </div>
+
+    <script>
+        // เชื่อมต่อไปยัง Server อัตโนมัติ
+        const socket = io();
+
+        function sendOrder() {
+            const myOrder = {
+                orderId: "ORD-" + Math.floor(Math.random() * 9000 + 1000), // สุ่มเลขกึ่งออเดอร์
+                table: "โต๊ะ 5",
+                items: "กะเพราเนื้อไข่ดาว + ชาดำเย็น"
+            };
+            
+            socket.emit('place_order', myOrder);
+            document.getElementById('status').innerText = `ส่งออเดอร์ ${myOrder.orderId} แล้ว กำลังรอคิว...`;
+            document.getElementById('status').style.color = "orange";
+        }
+
+        // รอรับการอัปเดตสถานะ
+        socket.on('order_status_updated', (data) => {
+            document.getElementById('status').innerText = data.status;
+            document.getElementById('status').style.color = "green";
+        });
+    </script>
+</body>
+</html>
